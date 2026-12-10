@@ -713,7 +713,7 @@ const isHer = DEBUG ? DEBUG === 'her' : !!user && (
 const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 // кто зашёл: имя, @юзернейм, ID и ссылка на профиль
 const WHO = (() => {
-  if (!user) return '👤 не из Telegram (открыли ссылку напрямую в браузере — кто это, узнать нельзя)';
+  if (!user) return '👤 имя не пришло: сайт открыли как обычную ссылку (github.io), а не через Mini App t.me/бот/приложение — Telegram в этом случае не говорит, кто это';
   const name = esc([user.first_name, user.last_name].filter(Boolean).join(' ') || 'без имени');
   return '👤 <a href="tg://user?id=' + user.id + '">' + name + '</a>'
     + (user.username ? ' — @' + esc(user.username) : ' — без юзернейма')
