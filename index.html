@@ -23,6 +23,7 @@ const CONFIG = {
   tgBotToken: '8753507691:AAGj0BdLEiZ5U0SCcNSlQ0JOYbpMyRGtRPc',
   tgChatId: '5373563389',
 
+  keyHash: '0356a94ac23a1e1c4d2b1d027e6456bce67798e1db395fedc7ea0dccfe0e3639',   // хэш секретного ключа из ссылки (сам ключ в коде не хранится)
   guyModel: 'guy.vrm',                 // 3D-модель парня (файл VRM рядом с index.html)
 
   herName: '🥔🌹',                      // её имя в переписке
@@ -700,7 +701,7 @@ const C = CONFIG;
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const params = new URLSearchParams(location.search);
-const DEBUG = params.get('debug');               // ?debug=her  /  ?debug=stranger
+const DEBUG = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? params.get('debug') : null; // тест-режим только на моём компьютере               // ?debug=her  /  ?debug=stranger
 const tg = window.Telegram && Telegram.WebApp;
 const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#07020c'); tg.setBackgroundColor('#07020c'); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} }
@@ -1161,8 +1162,24 @@ b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 
 /* старт */
 window.__isHer = isHer;
-if (isHer){ notify('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
-else prank();
+(async () => {
+  // закрытая ссылка: пускаем только с секретным ключом (?startapp=КЛЮЧ в Telegram или ?k=КЛЮЧ)
+  const key = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || params.get('tgWebAppStartParam') || params.get('k') || '';
+  let ok = !!DEBUG || !C.keyHash;
+  if (!ok && key && crypto.subtle){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    ok = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('') === C.keyHash;
+  }
+  if (!ok){
+    notify('🚫 <b>Попытка зайти без ключа</b>\n📄 показали: «ссылка недействительна»');
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:999;background:#07020c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a1a1aa;font:500 15px/1.4 system-ui,sans-serif;text-align:center;padding:30px';
+    d.innerHTML = '<div style="font-size:44px">🔒</div><div>ссылка недействительна</div>';
+    document.body.appendChild(d); return;
+  }
+  if (isHer){ notify('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
+  else prank();
+})();
 })();
 </script>
 </body>
