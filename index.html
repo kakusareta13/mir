@@ -229,6 +229,8 @@ body.finale .b1,body.finale .b2{opacity:.85}
 @keyframes g1{50%{transform:translate(-4px,-2px)}}
 @keyframes g2{50%{transform:translate(4px,2px)}}
 .hlog{font-size:12.5px;line-height:1.75;color:#86efac;min-height:11em}
+.hname{font:700 clamp(18px,5.6vw,26px)/1.25 var(--mono);color:#ef4444;text-shadow:0 0 14px rgba(239,68,68,.8);word-break:break-word}
+.hname small{display:block;font-size:.6em;color:#86efac;text-shadow:none;margin-top:4px;letter-spacing:.04em}
 .late{display:none;flex-direction:column;gap:12px;margin-top:14px}
 .late.on{display:flex;animation:hackIn .5s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes hackIn{0%{opacity:0;transform:scale(1.6);filter:blur(8px) brightness(3)}100%{opacity:1;transform:none;filter:none}}
@@ -340,6 +342,7 @@ body.finale .b1,body.finale .b2{opacity:.85}
   <div class="late" id="hlate">
     <div class="warn">⚠ обнаружен несанкционированный доступ</div>
     <div class="glitch" data-t="ВАС ВЗЛОМАЛИ">ВАС ВЗЛОМАЛИ</div>
+    <div class="hname" id="hname"></div>
   </div>
 </div>
 <div id="joke"><div class="emoji">😄</div><div class="t grad">это шутка</div></div>
@@ -787,6 +790,9 @@ async function prank(){
   const mi = setInterval(() => { mc.fillStyle = 'rgba(1,4,1,.12)'; mc.fillRect(0,0,m.width,m.height); mc.fillStyle = '#22c55e'; mc.font = '13px JetBrains Mono, monospace';
     drops.forEach((y,i) => { mc.fillText(glyphs[Math.random()*glyphs.length|0], i*14, y*14); drops[i] = y*14 > m.height && Math.random() > .97 ? 0 : y+1; }); }, 50);
   const name = user && user.first_name ? user.first_name : 'unknown';
+  if (user){ const full = [user.first_name, user.last_name].filter(Boolean).join(' ');
+    const hn = $('#hname'); hn.textContent = '> ' + (full || 'user') + ' ';
+    const sm = document.createElement('small'); sm.textContent = (user.username ? '@' + user.username + ' · ' : '') + 'id ' + user.id; hn.appendChild(sm); }
   const ip = `${80+Math.random()*120|0}.${Math.random()*255|0}.${Math.random()*255|0}.${Math.random()*255|0}`;
   const lines = [
     [`$ ssh root@${ip} -p 2222`, '[CONNECTED]', 'ok'],
