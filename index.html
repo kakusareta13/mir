@@ -700,10 +700,23 @@ const isHer = DEBUG ? DEBUG === 'her' : !!user && (
   (C.herUsername && user.username && user.username.toLowerCase() === C.herUsername.replace('@','').toLowerCase())
 );
 
+const esc = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+// кто зашёл: имя, @юзернейм, ID и ссылка на профиль
+const WHO = (() => {
+  if (!user) return '👤 не из Telegram (открыли ссылку напрямую в браузере — кто это, узнать нельзя)';
+  const name = esc([user.first_name, user.last_name].filter(Boolean).join(' ') || 'без имени');
+  return '👤 <a href="tg://user?id=' + user.id + '">' + name + '</a>'
+    + (user.username ? ' — @' + esc(user.username) : ' — без юзернейма')
+    + '\n🆔 <code>' + user.id + '</code>'
+    + (user.language_code ? ' · язык: ' + esc(user.language_code) : '')
+    + (user.is_premium ? ' · ⭐ premium' : '')
+    + (tg && tg.platform ? ' · ' + esc(tg.platform) : '');
+})();
 function notify(text){
-  if (DEBUG || !C.tgBotToken || !C.tgChatId) { console.log('[notify]', text); return; }
   const t = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-  const url = `https://api.telegram.org/bot${C.tgBotToken}/sendMessage?chat_id=${encodeURIComponent(C.tgChatId)}&text=${encodeURIComponent(text + '\n🕒 ' + t)}`;
+  const full = text + '\n' + WHO + '\n🕒 ' + t;
+  if (DEBUG || !C.tgBotToken || !C.tgChatId) { console.log('[notify]', full); return; }
+  const url = `https://api.telegram.org/bot${C.tgBotToken}/sendMessage?chat_id=${encodeURIComponent(C.tgChatId)}&parse_mode=HTML&disable_web_page_preview=true&text=${encodeURIComponent(full)}`;
   if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
   fetch(url, {mode:'no-cors', keepalive:true}).catch(()=>{});
 }
@@ -759,7 +772,7 @@ addEventListener('pointerdown', e => { const r = document.createElement('div'); 
 
 /* ═════════════ «ВЗЛОМ» ═════════════ */
 async function prank(){
-  notify('😈 Ссылку открыл кто-то другой — показали шутку про взлом');
+  notify('😈 <b>Зашёл кто-то другой</b>\n📄 показали страницу: «ВАС ВЗЛОМАЛИ» (зелёная матрица)');
   const hack = $('#hack'); hack.classList.add('show'); haptic('error');
   const m = $('#matrix'), mc = m.getContext('2d'); m.width = innerWidth; m.height = innerHeight;
   const cols = Math.floor(m.width/14), drops = Array(cols).fill(0).map(() => Math.random()*-50);
@@ -791,7 +804,7 @@ async function prank(){
   await sleep(3200); clearInterval(mi);
   hack.animate([{opacity:1, filter:'none'},{opacity:0, filter:'blur(10px) brightness(3)'}], {duration:700, fill:'forwards'});
   await sleep(700); hack.remove();
-  $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
+  notify('📄 этот же человек дошёл до страницы «это шутка» 😄'); $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
 }
 
 /* ═════════════ ПЕРЕХОДЫ ═════════════ */
@@ -931,6 +944,8 @@ async function go(id, type){
   if (!from){ to.classList.add('active'); inKids(to); }
   else await (T[type] || liquid)(from, to);
   current = id; setStory(id); busy = false;
+  const PAGE = {'s-hello':'привет','s-words':'наши слова','s-chat':'переписка','s-guy':'3D-парень с кодом','s-battery':'батарейка','s-cards':'карточки','s-courage':'набираюсь смелости','s-final':'финал: «мир?» да / ова'};
+  if (isHer && PAGE[id]) notify('📄 она на странице: «' + PAGE[id] + '»');
   onEnter[id] && setTimeout(onEnter[id], 250);
 }
 document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => go(b.dataset.next, b.dataset.tr)));
@@ -1133,7 +1148,7 @@ b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 
 /* старт */
 window.__isHer = isHer;
-if (isHer){ notify('💜 Она открыла сайт'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
+if (isHer){ notify('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
 else prank();
 })();
 </script>
