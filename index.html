@@ -228,7 +228,12 @@ body.finale .b1,body.finale .b2{opacity:.85}
 .glitch::after{color:#22d3ee;animation:g2 .45s infinite steps(2);clip-path:inset(50% 0 0 0)}
 @keyframes g1{50%{transform:translate(-4px,-2px)}}
 @keyframes g2{50%{transform:translate(4px,2px)}}
-.hlog{font-size:12.5px;line-height:1.75;color:#86efac;min-height:13em}
+.hlog{font-size:12.5px;line-height:1.75;color:#86efac;min-height:11em}
+.late{display:none;flex-direction:column;gap:12px;margin-top:14px}
+.late.on{display:flex;animation:hackIn .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes hackIn{0%{opacity:0;transform:scale(1.6);filter:blur(8px) brightness(3)}100%{opacity:1;transform:none;filter:none}}
+#hack.flash::before{content:'';position:absolute;inset:0;z-index:3;background:#ef4444;pointer-events:none;animation:hflash .5s both}
+@keyframes hflash{0%{opacity:.75}100%{opacity:0}}
 .hlog div{animation:fadeUp .25s both}
 .hlog .ok{color:#22c55e;font-weight:700}
 .hlog .bad{color:#ef4444;font-weight:700}
@@ -329,11 +334,13 @@ body.finale .b1,body.finale .b2{opacity:.85}
 
 <div id="hack">
   <canvas id="matrix"></canvas>
-  <div class="warn">⚠ обнаружен несанкционированный доступ</div>
-  <div class="glitch" data-t="ВАС ВЗЛОМАЛИ">ВАС ВЗЛОМАЛИ</div>
   <div class="hlog" id="hlog"></div>
   <div class="hbar"><i id="hbar"></i></div>
   <div class="hpct"><span id="hstage">exfiltration</span><span id="hpct">0%</span></div>
+  <div class="late" id="hlate">
+    <div class="warn">⚠ обнаружен несанкционированный доступ</div>
+    <div class="glitch" data-t="ВАС ВЗЛОМАЛИ">ВАС ВЗЛОМАЛИ</div>
+  </div>
 </div>
 <div id="joke"><div class="emoji">😄</div><div class="t grad">это шутка</div></div>
 <div id="wipe"></div>
@@ -787,7 +794,6 @@ async function prank(){
     ['> bypass 2FA…', '[DONE]', 'ok'],
     ['> dump /DCIM — 2 348 фото', '[OK]', 'ok'],
     ['> скриншоты переписок', '[ОЙ]', 'bad'],
-    ['> голосовые → отправка маме', '[SENT]', 'ok'],
     ['> история поиска', '[ЭТО ЧТО ВООБЩЕ]', 'bad'],
     ['> все данные загружены на сервер', '[100%]', 'ok']
   ];
@@ -797,11 +803,12 @@ async function prank(){
     await sleep(1500 + Math.random()*500);
     const d = document.createElement('div'), s = document.createElement('span'); s.className = lines[i][2]; s.textContent = lines[i][1];
     d.append(lines[i][0] + ' ', s); log.appendChild(d);
-    const p = Math.round((i+1)/lines.length*100); bar.style.width = p+'%'; pct.textContent = p+'%'; stg.textContent = stages[i];
+    const p = Math.round((i+1)/lines.length*100); bar.style.width = p+'%'; pct.textContent = p+'%'; stg.textContent = i === lines.length-1 ? 'complete' : stages[i];
     haptic('medium'); tone([1200 + i*80], .08, .03, 'square');
   }
-  await sleep(1300); hack.classList.add('shake'); haptic('heavy'); tone([110, 90], .8, .05, 'sawtooth');
-  await sleep(3200); clearInterval(mi);
+  await sleep(1300);
+  $('#hlate').classList.add('on'); hack.classList.add('flash', 'shake'); haptic('heavy'); tone([110, 90], .8, .05, 'sawtooth');
+  await sleep(4500); clearInterval(mi);
   hack.animate([{opacity:1, filter:'none'},{opacity:0, filter:'blur(10px) brightness(3)'}], {duration:700, fill:'forwards'});
   await sleep(700); hack.remove();
   notify('📄 этот же человек дошёл до страницы «это шутка» 😄'); $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
