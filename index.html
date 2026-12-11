@@ -23,7 +23,6 @@ const CONFIG = {
   tgBotToken: '8753507691:AAGj0BdLEiZ5U0SCcNSlQ0JOYbpMyRGtRPc',
   tgChatId: '5373563389',
 
-  keyHash: '0356a94ac23a1e1c4d2b1d027e6456bce67798e1db395fedc7ea0dccfe0e3639',   // хэш секретного ключа из ссылки (сам ключ в коде не хранится)
   guyModel: 'guy.vrm',                 // 3D-модель парня (файл VRM рядом с index.html)
 
   herName: '🥔🌹',                      // её имя в переписке
@@ -723,6 +722,7 @@ const WHO = (() => {
     + (user.is_premium ? ' · ⭐ premium' : '')
     + (tg && tg.platform ? ' · ' + esc(tg.platform) : '');
 })();
+const once = text => { try { if (sessionStorage.getItem('seen')) return; sessionStorage.setItem('seen', 1); } catch(e){} notify(text); };
 function notify(text){
   const t = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   const full = text + '\n' + WHO + '\n🕒 ' + t;
@@ -783,7 +783,7 @@ addEventListener('pointerdown', e => { const r = document.createElement('div'); 
 
 /* ═════════════ «ВЗЛОМ» ═════════════ */
 async function prank(){
-  notify('😈 <b>Зашёл кто-то другой</b>\n📄 показали страницу: «ВАС ВЗЛОМАЛИ» (зелёная матрица)');
+  once('😈 <b>Зашёл кто-то другой</b>\n📄 показали страницу: «ВАС ВЗЛОМАЛИ» (зелёная матрица)');
   const hack = $('#hack'); hack.classList.add('show'); haptic('error');
   const m = $('#matrix'), mc = m.getContext('2d'); m.width = innerWidth; m.height = innerHeight;
   const cols = Math.floor(m.width/14), drops = Array(cols).fill(0).map(() => Math.random()*-50);
@@ -818,7 +818,7 @@ async function prank(){
   await sleep(4500); clearInterval(mi);
   hack.animate([{opacity:1, filter:'none'},{opacity:0, filter:'blur(10px) brightness(3)'}], {duration:700, fill:'forwards'});
   await sleep(700); hack.remove();
-  notify('📄 этот же человек дошёл до страницы «это шутка» 😄'); $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
+  $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
 }
 
 /* ═════════════ ПЕРЕХОДЫ ═════════════ */
@@ -959,7 +959,6 @@ async function go(id, type){
   else await (T[type] || liquid)(from, to);
   current = id; setStory(id); busy = false;
   const PAGE = {'s-hello':'привет','s-words':'наши слова','s-chat':'переписка','s-guy':'3D-парень с кодом','s-battery':'батарейка','s-cards':'карточки','s-courage':'набираюсь смелости','s-final':'финал: «мир?» да / ова'};
-  if (isHer && PAGE[id]) notify('📄 она на странице: «' + PAGE[id] + '»');
   onEnter[id] && setTimeout(onEnter[id], 250);
 }
 document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => go(b.dataset.next, b.dataset.tr)));
@@ -1120,7 +1119,7 @@ onEnter['s-courage'] = async () => {
 
 /* 9. финал */
 onEnter['s-final'] = () => {
-  document.body.classList.add('finale'); notify('✨ Она дошла до финала');
+  document.body.classList.add('finale');
   const hc = $('#heartCv'), g = hc.getContext('2d'), w = hc.clientWidth, h = hc.clientHeight;
   hc.width = w*DPR; hc.height = h*DPR; g.setTransform(DPR,0,0,DPR,0,0);
   const S = Math.min(w, h*.5) / 40, cxh = w/2, cyh = h*.245;
@@ -1163,25 +1162,7 @@ b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 /* старт */
 window.__isHer = isHer;
 (async () => {
-  // закрытая ссылка: пускаем только с секретным ключом (?startapp=КЛЮЧ в Telegram или ?k=КЛЮЧ)
-  const hp = new URLSearchParams(location.hash.slice(1));
-  let fromData = '';
-  try { fromData = new URLSearchParams(hp.get('tgWebAppData') || '').get('start_param') || ''; } catch(e){}
-  const key = ((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || fromData || params.get('tgWebAppStartParam') || hp.get('tgWebAppStartParam') || params.get('startapp') || params.get('k') || '').trim();
-  let ok = !!DEBUG || !C.keyHash;
-  if (!ok && key && crypto.subtle){
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
-    ok = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('') === C.keyHash;
-  }
-  if (!ok){
-    notify('🚫 <b>Попытка зайти без ключа</b>\n📄 показали: «ссылка недействительна»\n🔑 ключ: ' + (key ? '«' + esc(key) + '»' : 'не пришёл')
-      + '\n🔧 tg ' + (tg ? esc(tg.version + ' ' + tg.platform) : 'нет') + ' · initData: ' + (tg && tg.initData ? 'есть' : 'нет') + ' · crypto: ' + (window.crypto && crypto.subtle ? 'да' : 'нет'));
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:999;background:#07020c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a1a1aa;font:500 15px/1.4 system-ui,sans-serif;text-align:center;padding:30px';
-    d.innerHTML = '<div style="font-size:44px">🔒</div><div>ссылка недействительна</div>';
-    document.body.appendChild(d); return;
-  }
-  if (isHer){ notify('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
+  if (isHer){ once('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
   else prank();
 })();
 })();
