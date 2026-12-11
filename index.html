@@ -23,6 +23,7 @@ const CONFIG = {
   tgBotToken: '8753507691:AAGj0BdLEiZ5U0SCcNSlQ0JOYbpMyRGtRPc',
   tgChatId: '5373563389',
 
+  viewerIds: [5373563389],             // кому ещё показывать её версию (ты, для проверки)
   guyModel: 'guy.vrm',                 // 3D-модель парня (файл VRM рядом с index.html)
 
   herName: '🥔🌹',                      // её имя в переписке
@@ -705,7 +706,8 @@ const tg = window.Telegram && Telegram.WebApp;
 const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#07020c'); tg.setBackgroundColor('#07020c'); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch(e){} }
 
-const isHer = DEBUG ? DEBUG === 'her' : !!user && (
+const isViewer = !DEBUG && !!user && (C.viewerIds || []).includes(user.id);
+const isHer = DEBUG ? DEBUG === 'her' : !!user && (isViewer ||
   (C.herId && user.id === Number(C.herId)) ||
   (C.herUsername && user.username && user.username.toLowerCase() === C.herUsername.replace('@','').toLowerCase())
 );
@@ -1208,7 +1210,7 @@ window.__isHer = isHer;
     d.innerHTML = '<div style="font-size:44px">🔒</div><div>доступ закрыт</div>';
     document.body.appendChild(d); return;
   }
-  if (isHer){ once('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
+  if (isHer){ once(isViewer ? '👀 <b>Ты открыл её версию (проверка)</b>' : '💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
   else prank();
 })();
 })();
