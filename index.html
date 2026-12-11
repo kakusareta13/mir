@@ -722,7 +722,27 @@ const WHO = (() => {
     + (user.is_premium ? ' · ⭐ premium' : '')
     + (tg && tg.platform ? ' · ' + esc(tg.platform) : '');
 })();
-const once = text => { try { if (sessionStorage.getItem('seen')) return; sessionStorage.setItem('seen', 1); } catch(e){} notify(text); };
+// одно сообщение на заход; дальше бот не пишет новые, а дописывает в него, докуда дошёл человек
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch(e){} } };
+const tgApi = (method, p) => fetch(`https://api.telegram.org/bot${C.tgBotToken}/${method}`, { method:'POST', body: new URLSearchParams(p), keepalive:true }).then(r => r.json());
+let visitWait = null;
+function once(text){
+  if (ss.get('seen')) return; ss.set('seen', 1);
+  const t = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const base = text + '\n' + WHO + '\n🕒 ' + t;
+  ss.set('base', base);
+  if (DEBUG || !C.tgBotToken || !C.tgChatId) { console.log('[notify]', base); return; }
+  visitWait = tgApi('sendMessage', { chat_id:C.tgChatId, parse_mode:'HTML', disable_web_page_preview:true, text:base })
+    .then(r => { if (r && r.ok) ss.set('msg', r.result.message_id); }).catch(() => {});
+}
+async function progress(where){
+  const base = ss.get('base'); if (!base) return;
+  const text = base + '\n📍 дошёл до: <b>' + where + '</b>';
+  if (DEBUG || !C.tgBotToken || !C.tgChatId) { console.log('[edit]', text); return; }
+  if (visitWait) await visitWait;
+  const id = ss.get('msg'); if (!id) return;
+  tgApi('editMessageText', { chat_id:C.tgChatId, message_id:id, parse_mode:'HTML', disable_web_page_preview:true, text }).catch(() => {});
+}
 function notify(text){
   const t = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   const full = text + '\n' + WHO + '\n🕒 ' + t;
@@ -818,7 +838,7 @@ async function prank(){
   await sleep(4500); clearInterval(mi);
   hack.animate([{opacity:1, filter:'none'},{opacity:0, filter:'blur(10px) brightness(3)'}], {duration:700, fill:'forwards'});
   await sleep(700); hack.remove();
-  $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
+  progress('«это шутка» (досмотрел до конца)'); $('#joke').classList.add('show'); burst(W/2, H/2, 40, false); chime();
 }
 
 /* ═════════════ ПЕРЕХОДЫ ═════════════ */
@@ -959,6 +979,7 @@ async function go(id, type){
   else await (T[type] || liquid)(from, to);
   current = id; setStory(id); busy = false;
   const PAGE = {'s-hello':'привет','s-words':'наши слова','s-chat':'переписка','s-guy':'3D-парень с кодом','s-battery':'батарейка','s-cards':'карточки','s-courage':'набираюсь смелости','s-final':'финал: «мир?» да / ова'};
+  if (isHer) progress(({'s-boot':'загрузка'})[id] || PAGE[id] || id);
   onEnter[id] && setTimeout(onEnter[id], 250);
 }
 document.querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => go(b.dataset.next, b.dataset.tr)));
@@ -1151,7 +1172,7 @@ onEnter['s-final'] = () => {
 const [b1, b2] = document.querySelectorAll('[data-choice]');
 b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 [b1, b2].forEach(b => b.addEventListener('click', e => {
-  notify(`✅ Она нажала «${b.textContent}»!`);
+  progress('нажала «' + b.textContent + '» ✅'); notify(`✅ Она нажала «${b.textContent}»!`);
   for (let i=0;i<6;i++) setTimeout(() => burst(Math.random()*W, Math.random()*H*.6, 40, true, 1.2), i*160);
   burst(e.clientX, e.clientY, 80, true, 1.5); tone([523.25, 659.25, 783.99, 1046.5], 2, .06); haptic('success');
   $('#choices').classList.add('hidden');
