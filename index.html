@@ -1164,14 +1164,18 @@ b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 window.__isHer = isHer;
 (async () => {
   // закрытая ссылка: пускаем только с секретным ключом (?startapp=КЛЮЧ в Telegram или ?k=КЛЮЧ)
-  const key = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || params.get('tgWebAppStartParam') || params.get('k') || '';
+  const hp = new URLSearchParams(location.hash.slice(1));
+  let fromData = '';
+  try { fromData = new URLSearchParams(hp.get('tgWebAppData') || '').get('start_param') || ''; } catch(e){}
+  const key = ((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || fromData || params.get('tgWebAppStartParam') || hp.get('tgWebAppStartParam') || params.get('startapp') || params.get('k') || '').trim();
   let ok = !!DEBUG || !C.keyHash;
   if (!ok && key && crypto.subtle){
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
     ok = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('') === C.keyHash;
   }
   if (!ok){
-    notify('🚫 <b>Попытка зайти без ключа</b>\n📄 показали: «ссылка недействительна»');
+    notify('🚫 <b>Попытка зайти без ключа</b>\n📄 показали: «ссылка недействительна»\n🔑 ключ: ' + (key ? '«' + esc(key) + '»' : 'не пришёл')
+      + '\n🔧 tg ' + (tg ? esc(tg.version + ' ' + tg.platform) : 'нет') + ' · initData: ' + (tg && tg.initData ? 'есть' : 'нет') + ' · crypto: ' + (window.crypto && crypto.subtle ? 'да' : 'нет'));
     const d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:999;background:#07020c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a1a1aa;font:500 15px/1.4 system-ui,sans-serif;text-align:center;padding:30px';
     d.innerHTML = '<div style="font-size:44px">🔒</div><div>ссылка недействительна</div>';
