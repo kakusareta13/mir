@@ -1162,6 +1162,25 @@ b1.textContent = C.btnYes; b2.textContent = C.btnYes2;
 /* старт */
 window.__isHer = isHer;
 (async () => {
+  // пускаем только если сайт открыт из бота: Telegram подписывает данные (initData) токеном бота
+  const viaBot = async () => {
+    if (!tg || !tg.initData || !user || !crypto.subtle) return false;
+    try {
+      const p = new URLSearchParams(tg.initData), hash = p.get('hash'); p.delete('hash');
+      const dcs = [...p.entries()].map(([k, v]) => k + '=' + v).sort().join('\n');
+      const enc = new TextEncoder(), hmac = async (key, msg) => crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', key, {name:'HMAC', hash:'SHA-256'}, false, ['sign']), enc.encode(msg));
+      const secret = await hmac(enc.encode('WebAppData'), C.tgBotToken);
+      const sig = [...new Uint8Array(await hmac(secret, dcs))].map(b => b.toString(16).padStart(2, '0')).join('');
+      return sig === hash;
+    } catch(e){ return false; }
+  };
+  if (!DEBUG && !(await viaBot())){
+    once('🚫 <b>Попытка открыть не через бота</b>\n📄 показали: замок');
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:999;background:#07020c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a1a1aa;font:500 15px/1.4 system-ui,sans-serif;text-align:center;padding:30px';
+    d.innerHTML = '<div style="font-size:44px">🔒</div><div>доступ закрыт</div>';
+    document.body.appendChild(d); return;
+  }
   if (isHer){ once('💜 <b>Она открыла сайт</b>\n📄 показали: основной сайт (для неё)'); const sc = params.get('scene'); if (sc) $('#story').classList.add('on'); go(sc || 's-boot'); }
   else prank();
 })();
